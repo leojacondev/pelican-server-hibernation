@@ -13,7 +13,10 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Wizard\Step;
+use App\Events\ActivityLogged;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Event;
+use LeoJacon\ServerHibernation\Listeners\ClearAsleepOnPowerAction;
 use Illuminate\Support\ServiceProvider;
 use LeoJacon\ServerHibernation\Http\Controllers\WakerApiController;
 use LeoJacon\ServerHibernation\Http\Middleware\AuthenticateWaker;
@@ -52,6 +55,9 @@ class ServerHibernationPluginProvider extends ServiceProvider
     public function boot(): void
     {
         Server::resolveRelationUsing('hibernation', fn (Server $server) => $server->hasOne(ServerHibernation::class, 'server_id', 'id'));
+
+        // any power action clears "asleep": a server started or stopped by someone is no longer the plugin's to wake
+        Event::listen(ActivityLogged::class, [ClearAsleepOnPowerAction::class, 'handle']);
 
         // API for the node waker agents (per-node bearer token; see HibernationWaker). No session, no cookies.
         Route::prefix('/api/hibernation-waker')

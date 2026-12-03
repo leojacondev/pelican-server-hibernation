@@ -3,6 +3,7 @@
 namespace LeoJacon\ServerHibernation\Filament\Admin\Resources\HibernationServers;
 
 use App\Filament\Admin\Resources\Servers\Pages\EditServer;
+use App\Enums\ContainerStatus;
 use App\Models\Server;
 use Filament\Resources\Resource;
 use Filament\Tables\Columns\TextColumn;
@@ -72,6 +73,16 @@ class HibernationServerResource extends Resource
                     ->url(fn (Server $server) => user()?->can('update', $server) ? EditServer::getUrl(['record' => $server]) : null),
                 TextColumn::make('egg.name')
                     ->label('Egg'),
+                TextColumn::make('hibernation_state')
+                    ->label(trans('server-hibernation::strings.state'))
+                    ->badge()
+                    ->state(fn (Server $server) => self::state($server))
+                    ->formatStateUsing(fn (string $state) => trans("server-hibernation::strings.state_$state"))
+                    ->color(fn (string $state) => match ($state) {
+                        'asleep' => 'info',
+                        'running' => 'success',
+                        default => 'gray',
+                    }),
                 TextInputColumn::make('idle_minutes')
                     ->label(trans('server-hibernation::strings.idle_minutes'))
                     ->type('number')
@@ -92,6 +103,16 @@ class HibernationServerResource extends Resource
             ->emptyStateIcon('tabler-zzz')
             ->emptyStateDescription(trans('server-hibernation::strings.no_servers_help'))
             ->emptyStateHeading(trans('server-hibernation::strings.no_servers'));
+    }
+
+    /** asleep (put to sleep by the plugin, wakes when a player joins), running, or off (stopped by hand or crashed) */
+    public static function state(Server $server): string
+    {
+        if ($server->hibernation?->asleep) { // @phpstan-ignore property.notFound
+            return 'asleep';
+        }
+
+        return in_array($server->retrieveStatus(), [ContainerStatus::Running, ContainerStatus::Starting], true) ? 'running' : 'off';
     }
 
     public static function getPages(): array

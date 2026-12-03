@@ -85,6 +85,33 @@ class SleeperTest(unittest.IsolatedAsyncioTestCase):
         s.update({"name": "x", "ip": "203.0.113.10", "port": 25565, "state": "offline"})
         self.assertTrue(s.online_mode)
 
+    async def test_server_stopped_by_hand_is_left_alone(self):
+        s, _ = self.sleeper()
+        s.update({"name": "x", "ip": "203.0.113.10", "port": 25565, "state": "offline", "asleep": False})
+        with mock.patch.object(s, "hold", mock.AsyncMock()) as hold:
+            await s.tick()
+        hold.assert_not_awaited()
+
+    async def test_asleep_server_is_held(self):
+        s, _ = self.sleeper()
+        s.update({"name": "x", "ip": "203.0.113.10", "port": 25565, "state": "offline", "asleep": True})
+        with mock.patch.object(s, "hold", mock.AsyncMock()) as hold:
+            await s.tick()
+        hold.assert_awaited_once()
+
+    async def test_held_port_is_released_when_stopped_by_hand(self):
+        s, _ = self.sleeper()
+        s.redirect = mock.Mock()
+        s.update({"name": "x", "ip": "203.0.113.10", "port": 25565, "state": "offline", "asleep": False})
+        with mock.patch.object(s, "release", mock.AsyncMock()) as release:
+            await s.tick()
+        release.assert_awaited_once()
+
+    def test_old_panels_without_the_flag_count_as_asleep(self):
+        s, _ = self.sleeper()
+        s.update({"name": "x", "ip": "203.0.113.10", "port": 25565, "state": "offline"})
+        self.assertTrue(s.asleep)
+
     def test_server_list_always_looks_compatible(self):
         s, _ = self.sleeper()
         s.memo.update(version="26.3", protocol=777)

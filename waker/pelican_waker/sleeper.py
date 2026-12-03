@@ -58,6 +58,7 @@ class Sleeper:
         self.memo = memory.setdefault(uuid, {"version": None, "protocol": None, "max": 20, "start_seconds": 30})
         self.name, self.ip, self.port, self.state = uuid[:8], None, 0, "unknown"
         self.online_mode = True                   # until the panel says otherwise: the safe assumption
+        self.asleep = True
         self.listener: asyncio.Server | None = None
         self.redirect: Redirect | None = None
         self.waking_until = 0.0
@@ -75,6 +76,9 @@ class Sleeper:
             raise ValueError(f"port {port} out of range")
         self.name, self.state = str(info.get("name", ""))[:64] or self.uuid[:8], str(info.get("state", ""))
         self.online_mode = info.get("online_mode") is not False
+        # asleep: put to sleep by the plugin. A server stopped by hand (or crashed) is not asleep and is left alone.
+        # Panels older than 0.2.2 do not send it: keep the old behaviour (every offline server counts as asleep).
+        self.asleep = info.get("asleep") is not False
         if (ip, port) != (self.ip, self.port):
             self._drop_redirect()
         self.ip, self.port = ip, port
@@ -192,7 +196,11 @@ class Sleeper:
     # ---- every poll ----
     async def tick(self) -> None:
         if self.state == "offline" and not self.starting():
-            await self.hold()
+            if self.asleep:
+                await self.hold()
+            elif self.redirect:                       # stopped by hand: hand the port back and stay out of the way
+                await self.release()
+                log.info("%s was stopped by hand; not answering its port", self)
             return
         if not self.redirect:
             return

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $id
  * @property int $server_id
  * @property int $idle_minutes
+ * @property bool $asleep
  * @property \Carbon\Carbon|null $empty_since
  * @property \Carbon\Carbon|null $last_hibernated_at
  * @property-read Server $server
@@ -21,6 +22,7 @@ class ServerHibernation extends Model
     protected $fillable = [
         'server_id',
         'idle_minutes',
+        'asleep',
         'empty_since',
         'last_hibernated_at',
     ];
@@ -33,6 +35,7 @@ class ServerHibernation extends Model
     {
         return [
             'idle_minutes' => 'integer',
+            'asleep' => 'boolean',
             'empty_since' => 'datetime',
             'last_hibernated_at' => 'datetime',
         ];

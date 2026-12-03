@@ -20,6 +20,8 @@ again the moment someone who could join it tries to.
   the Java image or the egg and hibernation keeps working.
 - **Honest panel**: a sleeping server shows as offline and its container is really stopped. Starting it from the
   panel always works.
+- **Only its own sleep**: a server is woken only if the plugin put it to sleep. Stop a server by hand (or let it
+  crash) and it stays off until someone starts it; start a sleeping server by hand and it simply runs.
 - **Only players who could join can wake it**: the same rules the server applies on login. Official accounts only on
   online-mode servers (verified with Mojang, so nobody can borrow a name), bans by UUID or name (expired bans do not
   count), IP bans and the whitelist when it is on (ops get past it).
@@ -57,8 +59,8 @@ Without a waker the plugin still puts servers to sleep, and they are started fro
 
 ## Screenshots
 
-**Hibernation → Servers**: every Minecraft Java server, idle minutes editable in place, when it became empty and
-when it last slept.
+**Hibernation → Servers**: every Minecraft Java server, its state (asleep, running, off), idle minutes editable in
+place, when it became empty and when it last slept.
 
 ![Servers](docs/images/servers.png)
 

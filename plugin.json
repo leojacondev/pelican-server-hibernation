@@ -2,7 +2,7 @@
     "id": "server-hibernation",
     "name": "Server Hibernation",
     "author": "leojacondev",
-    "version": "0.2.1",
+    "version": "0.2.2",
     "description": "Puts idle game servers to sleep and wakes them when a player joins. Idle time per server, settings and MOTDs in the panel, a small agent on each node answers sleeping ports.",
     "category": "plugin",
     "url": "https://github.com/leojacondev/pelican-server-hibernation",

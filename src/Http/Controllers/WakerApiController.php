@@ -39,6 +39,8 @@ class WakerApiController extends Controller
             'port' => $server->allocation?->port,
             'state' => $server->retrieveStatus()->value,
             'online_mode' => app(JoinPolicy::class)->onlineMode($server),
+            // only the plugin's own hibernation counts: a server stopped by hand (or crashed) is not woken
+            'asleep' => (bool) $server->hibernation?->asleep, // @phpstan-ignore property.notFound
         ])->values();
 
         return new JsonResponse([
@@ -74,7 +76,7 @@ class WakerApiController extends Controller
         }
 
         $daemon = app(DaemonServerRepository::class)->setServer($server);
-        if ($daemon->getState() !== ContainerStatus::Offline) {
+        if (!$server->hibernation?->asleep || $daemon->getState() !== ContainerStatus::Offline) { // @phpstan-ignore property.notFound
             return new JsonResponse(['result' => 'not_sleeping']);
         }
 

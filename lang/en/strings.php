@@ -47,4 +47,8 @@ return [
     'waker_command_help' => 'Copy it now: the token is not shown again. The waker answers sleeping servers\' ports and starts them when a player who may join tries to.',
     'waker_firewall_help' => 'Allow inbound TCP on each game port + 10000 (for example 35565 for 25565) in the node firewall. The waker redirects the game port there only while the server sleeps.',
     'close' => 'Close',
+    'state' => 'State',
+    'state_asleep' => 'Asleep',
+    'state_running' => 'Running',
+    'state_off' => 'Off',
 ];

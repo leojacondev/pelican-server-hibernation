@@ -88,8 +88,9 @@ class HibernateIdleServersCommand extends Command
             return;
         }
 
+        // the stop is logged (and clears "asleep" like any power action); only then is the server marked asleep
         $daemon->power('stop');
-        $settings->update(['empty_since' => null, 'last_hibernated_at' => now()]);
+        $settings->update(['asleep' => true, 'empty_since' => null, 'last_hibernated_at' => now()]);
 
         Activity::event('server:hibernation.sleep')
             ->subject($server)

@@ -47,4 +47,8 @@ return [
     'waker_command_help' => 'Copie agora: o token não é mostrado de novo. O despertador atende a porta dos servidores dormindo e os liga quando alguém que pode entrar tenta entrar.',
     'waker_firewall_help' => 'Libere no firewall do nó a entrada TCP em cada porta de jogo + 10000 (por exemplo 35565 para 25565). O despertador só redireciona a porta do jogo para lá enquanto o servidor dorme.',
     'close' => 'Fechar',
+    'state' => 'Estado',
+    'state_asleep' => 'Dormindo',
+    'state_running' => 'Ligado',
+    'state_off' => 'Desligado',
 ];
