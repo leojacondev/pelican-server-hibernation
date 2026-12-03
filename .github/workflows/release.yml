@@ -87,7 +87,8 @@ jobs:
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
             # the tag was moved (a fix to the same version): refresh the zip and the notes
             gh release upload "$GITHUB_REF_NAME" "server-hibernation-$version.zip" --clobber
-            gh release edit "$GITHUB_REF_NAME" --title "Server Hibernation $version" --notes-file "$notes"
+            # deleting a tag turns its release into a draft: publish it again
+            gh release edit "$GITHUB_REF_NAME" --title "Server Hibernation $version" --notes-file "$notes" --draft=false
           else
             gh release create "$GITHUB_REF_NAME" "server-hibernation-$version.zip" \
               --title "Server Hibernation $version" --notes-file "$notes" --verify-tag
