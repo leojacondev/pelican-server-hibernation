@@ -1,0 +1,94 @@
+# On a version tag (v1.2.3): test, build the plugin zip and the waker image, publish both.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write     # create the release
+  packages: write     # push the waker image to ghcr.io
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Plugin syntax
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq php-cli >/dev/null
+          find src lang database config -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Waker tests
+        working-directory: waker
+        run: |
+          pip install -r requirements.txt
+          python -m unittest discover -s tests -t . -v
+
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version from the tag
+        id: v
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: waker
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/pelican-hibernation-waker:${{ steps.v.outputs.version }}
+            ghcr.io/${{ github.repository_owner }}/pelican-hibernation-waker:latest
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.version=${{ steps.v.outputs.version }}
+
+  release:
+    needs: image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Plugin zip
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          grep -q "\"version\": \"$version\"" plugin.json \
+            || { echo "plugin.json version does not match the tag $GITHUB_REF_NAME"; exit 1; }
+          # only the plugin goes in the zip: the waker, the docs and the workflows stay out
+          mkdir -p dist/server-hibernation
+          cp -r plugin.json src lang database config LICENSE README.md dist/server-hibernation/
+          (cd dist && zip -qr "../server-hibernation-$version.zip" server-hibernation)
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          notes=".github/release-notes/$GITHUB_REF_NAME.md"
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            # the tag was moved (a fix to the same version): refresh the zip and the notes
+            gh release upload "$GITHUB_REF_NAME" "server-hibernation-$version.zip" --clobber
+            gh release edit "$GITHUB_REF_NAME" --title "Server Hibernation $version" --notes-file "$notes"
+          else
+            gh release create "$GITHUB_REF_NAME" "server-hibernation-$version.zip" \
+              --title "Server Hibernation $version" --notes-file "$notes" --verify-tag
+          fi
