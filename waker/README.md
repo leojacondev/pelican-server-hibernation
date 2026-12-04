@@ -29,7 +29,7 @@ sudo docker run -d --name pelican-hibernation-waker --restart unless-stopped \
   --security-opt no-new-privileges --read-only --tmpfs /run --tmpfs /tmp \
   --env-file /etc/pelican-hibernation-waker/env \
   -v pelican-hibernation-waker:/data \
-  ghcr.io/leojacondev/pelican-hibernation-waker:0.2.1
+  ghcr.io/leojacondev/pelican-hibernation-waker:0.2.2@sha256:3ba261a60985decb6f142a5a85c24493cb8d19c289fa7453a2458b7904712462
 ```
 
 Then allow inbound TCP on each game port + 10000 in the node's firewall (for example 35565 for 25565).
@@ -65,5 +65,5 @@ Python 3.11+, standard library plus `cryptography` (requirements.txt).
 
 ```
 python -m unittest discover -s tests -t .
-docker build -t ghcr.io/leojacondev/pelican-hibernation-waker:0.2.1 .
+docker build -t pelican-hibernation-waker:dev .
 ```

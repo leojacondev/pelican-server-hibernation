@@ -3,7 +3,6 @@
 namespace LeoJacon\ServerHibernation\Filament\Admin\Resources\HibernationNodes;
 
 use App\Models\Node;
-use App\Models\Plugin;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
 use Filament\Infolists\Components\TextEntry;
@@ -25,47 +24,10 @@ class HibernationNodeResource extends Resource
 
     protected static ?int $navigationSort = 3;
 
-    public const WAKER_IMAGE = 'ghcr.io/leojacondev/pelican-hibernation-waker';
-
-    /**
-     * The waker image of the same version as the installed plugin (its plugin.json version), never "latest": the waker
-     * and the plugin talk through the plugin's API, so a node gets the agent made for the panel it reports to.
-     */
+    /** The pinned waker image (repository:tag@sha256:digest) from config/server-hibernation.php. */
     public static function wakerImage(): string
     {
-        $version = (string) Plugin::query()->find('server-hibernation')?->version;
-
-        return self::WAKER_IMAGE . ':' . (preg_match('/^\d+\.\d+\.\d+$/', $version) ? $version : 'latest');
-    }
-
-    public static function getNavigationGroup(): ?string
-    {
-        return trans('server-hibernation::strings.hibernation');
-    }
-
-    public static function getNavigationLabel(): string
-    {
-        return trans('server-hibernation::strings.wakers');
-    }
-
-    public static function getModelLabel(): string
-    {
-        return trans('server-hibernation::strings.waker');
-    }
-
-    public static function getPluralModelLabel(): string
-    {
-        return trans('server-hibernation::strings.wakers');
-    }
-
-    public static function canAccess(): bool
-    {
-        return (bool) user()?->isRootAdmin();
-    }
-
-    private static function waker(Node $node): ?HibernationWaker
-    {
-        return HibernationWaker::query()->where('node_id', $node->id)->first();
+        return (string) config('server-hibernation.waker_image');
     }
 
     public static function deployCommand(string $token): string

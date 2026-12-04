@@ -28,8 +28,19 @@ class KillIfStillRunning implements ShouldQueue
             return;
         }
 
-        $state = $daemon->getState();
+        $details = $daemon->getDetails(2);
+        $state = ContainerStatus::tryFrom((string) ($details['state'] ?? ''));
         if (!in_array($state, [ContainerStatus::Running, ContainerStatus::Stopping], true)) {
+            return;
+        }
+
+        // A container that came up after the hibernation stop was started by someone (a player through a waker, an
+        // admin, a restart outside the panel): never kill it, whatever the flag says. Only a server still up since
+        // before the stop (the stop did not go through) is forced.
+        $hibernatedAt = ServerHibernation::query()->where('server_id', $this->server->id)->value('last_hibernated_at');
+        $uptimeSeconds = (int) (($details['utilization']['uptime'] ?? 0) / 1000);
+        if ($hibernatedAt && $state === ContainerStatus::Running
+            && now()->subSeconds($uptimeSeconds)->greaterThan(\Carbon\Carbon::parse($hibernatedAt))) {
             return;
         }
 

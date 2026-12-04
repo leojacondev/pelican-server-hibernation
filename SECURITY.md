@@ -34,6 +34,10 @@ encryption request with a per-process RSA key, then Mojang's `hasJoined` check o
 player's name and UUID trusted, and bans and the whitelist are matched by UUID. The final message is sent encrypted
 (AES/CFB8), as the client expects. The player's name is sent to Mojang's session server, as any Minecraft server does.
 
+**Waker image.** The deploy command pins the image by digest (`repository:tag@sha256:…`, set in
+`config/server-hibernation.php`), so a moved or overwritten tag cannot change what a node runs. The release workflow
+refuses to publish a plugin whose pinned image does not exist in the registry.
+
 **Waker on the node.**
 - Runs with `--cap-drop ALL --cap-add NET_ADMIN`, `no-new-privileges`, a read-only root filesystem and tmpfs for
   `/run` and `/tmp`.
@@ -52,9 +56,13 @@ player's name and UUID trusted, and bans and the whitelist are matched by UUID. 
 - The player count uses xpaw/php-minecraft-query (as the official Player Counter plugin does), with a 2-second
   deadline and no SRV lookup, because the server software is controlled by its user. The plugin itself opens no
   sockets or files.
-- The force stop only sends a fixed `save-all flush`.
+- The force stop only sends a fixed `save-all flush`, and only to a server still marked asleep and up since before the
+  hibernation stop: a server started after it (by a player through a waker, an admin, or outside the panel) is never
+  killed.
+- Allocations on every address (`0.0.0.0` / `::`) are probed at the node (allocation alias or node address), never at
+  the panel's own loopback.
 
-## Review (v0.2.1)
+## Review
 
 Findings of the internal review and what was done:
 
@@ -68,6 +76,8 @@ Findings of the internal review and what was done:
 | 6 | Low | The replies told a client whether a name was whitelisted | Fixed: one generic "cannot join" message for every reason; the reason is only in the activity log |
 | 7 | Medium | The joining name was trusted: anyone (or a cracked client) could claim a whitelisted name and start the server | Fixed on online-mode servers: accounts are verified with Mojang and matched by UUID. Offline-mode servers accept unverified names, exactly as the server itself does |
 | 8 | Low | Players who could not join (banned, IP banned, cracked on an online-mode server) could still wake a server | Fixed: the wake check mirrors the server's own login checks. The game version is deliberately not checked (ViaVersion and similar plugins) |
+| 9 | High | (Hub review of 0.2.1) The force stop could kill a server that a player or an admin started within its delay | Fixed in 0.2.2 (the asleep flag) and 0.2.3 (also skips any container started after the hibernation stop) |
+| 10 | Low | (Hub review) The waker image was referenced by a tag that can move | Fixed in 0.2.3: pinned by digest |
 
 Tested: no token, wrong token, another node's token → 401; unknown or malformed UUID → 404; invalid player name or IP
 → 422; admin pages without a session → redirect to login.

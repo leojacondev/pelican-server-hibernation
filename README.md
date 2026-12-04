@@ -123,7 +123,8 @@ always on).
 ### 3. A waker on each node
 
 **Admin → Hibernation → Wakers → Deploy** on the node. The panel creates a token for that node and shows the command
-once (deploying again issues a new token and stops the old one from working):
+once (deploying again issues a new token and stops the old one from working). The image is pinned by digest, so what
+a node runs cannot change even if a tag is moved:
 
 ```bash
 sudo install -d -m 700 /etc/pelican-hibernation-waker
@@ -134,7 +135,7 @@ sudo docker run -d --name pelican-hibernation-waker --restart unless-stopped \
   --security-opt no-new-privileges --read-only --tmpfs /run --tmpfs /tmp \
   --env-file /etc/pelican-hibernation-waker/env \
   -v pelican-hibernation-waker:/data \
-  ghcr.io/leojacondev/pelican-hibernation-waker:0.2.1
+  ghcr.io/leojacondev/pelican-hibernation-waker:0.2.2@sha256:3ba261a60985decb6f142a5a85c24493cb8d19c289fa7453a2458b7904712462
 ```
 
 Within a few seconds the node shows **Online** on the Wakers page.
@@ -201,6 +202,10 @@ docs/images/                  screenshots
 .github/workflows/            release: tests, plugin zip, waker image
 ```
 
+Releasing: a waker change is published first with a `waker-v1.2.3` tag (`.github/workflows/waker.yml`, which prints
+the image digest); pin that digest as `waker_image` in `config/server-hibernation.php`, then tag the plugin `v1.2.3`
+(`release.yml` checks that the pinned image exists before it builds the release).
+
 ```bash
 # plugin: syntax check
 find src lang database config -name '*.php' -exec php -l {} \;
@@ -208,7 +213,7 @@ find src lang database config -name '*.php' -exec php -l {} \;
 # waker: tests and image
 cd waker
 python -m unittest discover -s tests -t .
-docker build -t ghcr.io/leojacondev/pelican-hibernation-waker:dev .
+docker build -t pelican-hibernation-waker:dev .
 ```
 
 ## Uninstall

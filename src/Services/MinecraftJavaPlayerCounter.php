@@ -33,7 +33,11 @@ class MinecraftJavaPlayerCounter
             return null;
         }
 
-        $host = in_array($allocation->ip, ['0.0.0.0', '::'], true) ? '127.0.0.1' : $allocation->ip;
+        // an allocation on every address (0.0.0.0 / ::) is reached at the node, not at the panel's own loopback:
+        // its alias when it has one, else the node's address
+        $host = in_array($allocation->ip, ['0.0.0.0', '::'], true)
+            ? ($allocation->ip_alias ?: $server->node->fqdn)
+            : $allocation->ip;
         $ping = null;
 
         try {
