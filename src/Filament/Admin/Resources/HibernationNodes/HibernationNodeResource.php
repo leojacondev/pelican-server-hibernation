@@ -30,6 +30,36 @@ class HibernationNodeResource extends Resource
         return (string) config('server-hibernation.waker_image');
     }
 
+    public static function getNavigationGroup(): ?string
+    {
+        return trans('server-hibernation::strings.hibernation');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return trans('server-hibernation::strings.wakers');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return trans('server-hibernation::strings.waker');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return trans('server-hibernation::strings.wakers');
+    }
+
+    public static function canAccess(): bool
+    {
+        return (bool) user()?->isRootAdmin();
+    }
+
+    private static function waker(Node $node): ?HibernationWaker
+    {
+        return HibernationWaker::query()->where('node_id', $node->id)->first();
+    }
+
     public static function deployCommand(string $token): string
     {
         $panel = rtrim((string) config('app.url'), '/');

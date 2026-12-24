@@ -78,6 +78,7 @@ Findings of the internal review and what was done:
 | 8 | Low | Players who could not join (banned, IP banned, cracked on an online-mode server) could still wake a server | Fixed: the wake check mirrors the server's own login checks. The game version is deliberately not checked (ViaVersion and similar plugins) |
 | 9 | High | (Hub review of 0.2.1) The force stop could kill a server that a player or an admin started within its delay | Fixed in 0.2.2 (the asleep flag) and 0.2.3 (also skips any container started after the hibernation stop) |
 | 10 | Low | (Hub review) The waker image was referenced by a tag that can move | Fixed in 0.2.3: pinned by digest |
+| 11 | Medium | 0.2.3 dropped the Wakers page's root-admin check by mistake: an admin with the panel's node permissions could issue or revoke waker tokens | Fixed in 0.2.4: root admin only again |
 
 Tested: no token, wrong token, another node's token → 401; unknown or malformed UUID → 404; invalid player name or IP
 → 422; admin pages without a session → redirect to login.
